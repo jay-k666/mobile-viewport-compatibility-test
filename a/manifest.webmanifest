@@ -1,0 +1,17 @@
+{
+ "id": "./",
+ "name": "Statusleisten-Test A",
+ "short_name": "Test A",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#080c12",
+ "theme_color": "#080c12",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

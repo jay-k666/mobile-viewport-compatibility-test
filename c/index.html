@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de-CH" data-variant="C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Statusleisten-Test C</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Test C">
+<!--VARIANT--><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!--/VARIANT-->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; }
+body { position: fixed; inset: 0; width: 100%; font-family: Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+.viewport { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; container-type: size;
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
+.app { display: flex; flex-direction: column; height: 100%; background: #f4efe4; color: #202632; }
+/* Header: fixed height, no safe-area padding. */
+.header { flex: none; position: relative; height: 87px; background: linear-gradient(90deg, #050506, #3a2a08 50%, #050506); color: #f4c84a; display: flex; align-items: center; justify-content: center; border-bottom: 3px solid #e0161e; }
+.header b { font-size: 44px; letter-spacing: 2px; }
+.header span { margin-left: 12px; font-size: 13px; color: #fff; max-width: 150px; line-height: 1.2; }
+.content { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: none; padding: 10px calc(10px + var(--safe-right)) 10px calc(10px + var(--safe-left)); }
+.values { font: 12px/1.35 ui-monospace, Menlo, monospace; background: #fff; border: 1px solid #d7cfbd; border-radius: 10px; padding: 8px; white-space: pre-wrap; }
+.row { height: 44px; margin-top: 8px; border-radius: 10px; background: #fff; border: 1px solid #e3dccb; display: flex; align-items: center; padding: 0 12px; font-size: 15px; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1; height: 44px; border-radius: 10px; border: 1px solid #b90913; background: #fff1f2; color: #b90913; font: inherit; font-size: 15px; }
+#log { font: 11px/1.3 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: #111; color: #9f9; border-radius: 10px; padding: 8px; margin-top: 8px; min-height: 80px; user-select: text; -webkit-user-select: text; }
+.footer { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: #0e1726; color: #fff; padding-bottom: calc(1px + var(--safe-bottom)); padding-left: var(--safe-left); padding-right: var(--safe-right); border-top: 3px solid #e0161e; }
+.footer div { height: 52px; display: grid; place-items: center; font-size: 14px; }
+/* Messhilfen als Überlagerung: verändern das Layout nicht. */
+.ruler { position: fixed; z-index: 50; top: 0; left: 0; width: 34px; height: 100%; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, #e0161e 0 1px, transparent 1px 10px); -webkit-mask: linear-gradient(90deg, #000 0 10px, transparent 10px); mask: linear-gradient(90deg, #000 0 10px, transparent 10px); }
+.tick { position: fixed; z-index: 51; left: 12px; font: bold 10px/1 Arial; color: #e0161e; background: #fffc; padding: 0 2px; transform: translateY(-50%); pointer-events: none; }
+.safeband { position: fixed; z-index: 49; left: 0; right: 0; top: 0; height: var(--safe-top); background: repeating-linear-gradient(45deg, #00b4ff88 0 6px, #00b4ff33 6px 12px); pointer-events: none; }
+.badge { position: fixed; z-index: 52; right: 6px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); font: bold 56px/1 Arial; color: #fff; background: #e0161e; border-radius: 12px; padding: 6px 14px; pointer-events: none; opacity: .92; }
+.probe { position: fixed; top: 0; left: -10px; width: 1px; visibility: hidden; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="safe" class="probe" style="padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)"></div>
+<div id="dvh" class="probe" style="height:100dvh"></div><div id="svh" class="probe" style="height:100svh"></div><div id="lvh" class="probe" style="height:100lvh"></div><div id="vh" class="probe" style="height:100vh"></div>
+<div class="viewport"><div id="app" class="app">
+  <header id="hdr" class="header"><b>TEST C</b><span>status-bar-style = black-translucent</span></header>
+  <main class="content">
+    <div id="values" class="values"></div>
+    <div class="actions"><button id="copy" type="button">Messwerte kopieren</button><button id="clear" type="button">Protokoll leeren</button></div>
+    <div id="log"></div>
+    <div class="row">Zeile 1 · Variante C</div><div class="row">Zeile 2 · Variante C</div><div class="row">Zeile 3 · Variante C</div><div class="row">Zeile 4 · Variante C</div><div class="row">Zeile 5 · Variante C</div><div class="row">Zeile 6 · Variante C</div><div class="row">Zeile 7 · Variante C</div><div class="row">Zeile 8 · Variante C</div><div class="row">Zeile 9 · Variante C</div><div class="row">Zeile 10 · Variante C</div><div class="row">Zeile 11 · Variante C</div><div class="row">Zeile 12 · Variante C</div><div class="row">Zeile 13 · Variante C</div><div class="row">Zeile 14 · Variante C</div>
+  </main>
+  <nav class="footer"><div>Links</div><div>Mitte</div><div>Rechts</div></nav>
+</div></div>
+<div class="safeband"></div><div class="ruler"></div><div class="badge">C</div>
+<script>
+(function () {
+  'use strict';
+  // Nur lesend: misst, protokolliert und zeigt an. Scrollt, verschiebt oder korrigiert nichts.
+  var t0 = performance.now(), log = [], MAX = 80, frames = 0;
+  function px(id) { return Math.round(document.getElementById(id).getBoundingClientRect().height * 10) / 10; }
+  function safe() { var s = getComputedStyle(document.getElementById('safe')); return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(function (v) { return Math.round(parseFloat(v) * 10) / 10; }); }
+  function snap() {
+    var v = window.visualViewport, app = document.getElementById('app').getBoundingClientRect(), hdr = document.getElementById('hdr').getBoundingClientRect();
+    return {
+      inner: [innerWidth, innerHeight], client: [document.documentElement.clientWidth, document.documentElement.clientHeight],
+      scroll: [scrollX, scrollY], vv: v ? [Math.round(v.width), Math.round(v.height), Math.round(v.offsetTop * 10) / 10, Math.round(v.pageTop * 10) / 10, Math.round(v.scale * 100) / 100] : null,
+      safe: safe(), dvh: px('dvh'), svh: px('svh'), lvh: px('lvh'), vh: px('vh'),
+      app: [Math.round(app.top * 10) / 10, Math.round(app.height * 10) / 10], header: Math.round(hdr.top * 10) / 10,
+      orient: screen.orientation ? screen.orientation.type : String(window.orientation), screen: [screen.width, screen.height]
+    };
+  }
+  function line(kind, s) { return (performance.now() - t0).toFixed(0).padStart(7) + ' ' + kind.padEnd(10) + ' inner ' + s.inner.join('x') + ' client ' + s.client.join('x') + ' scroll ' + s.scroll.join(',') + ' vv ' + (s.vv ? s.vv.join(',') : '-') + ' safe ' + s.safe.join(',') + ' dvh/svh/lvh/vh ' + [s.dvh, s.svh, s.lvh, s.vh].join('/') + ' app ' + s.app.join(',') + ' kopf ' + s.header + ' ' + s.orient; }
+  var last = '';
+  function record(kind) {
+    var s = snap(), l = line(kind, s), key = l.slice(8);
+    if (kind === 'frame' && key.slice(10) === last.slice(10)) return;
+    last = key; log.push(l); if (log.length > MAX) log.shift();
+    document.getElementById('log').textContent = log.join('\n');
+  }
+  function render() {
+    var s = snap();
+    document.getElementById('values').textContent =
+      'Variante ' + document.documentElement.dataset.variant + ' · ' + (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'Homescreen-App' : 'Browser') + '\n' +
+      'inner ' + s.inner.join(' x ') + '   client ' + s.client.join(' x ') + '\n' +
+      'scroll ' + s.scroll.join(', ') + '   vv w,h,offTop,pageTop,scale ' + (s.vv ? s.vv.join(', ') : '-') + '\n' +
+      'safe oben,rechts,unten,links ' + s.safe.join(', ') + '\n' +
+      'dvh ' + s.dvh + '  svh ' + s.svh + '  lvh ' + s.lvh + '  vh ' + s.vh + '\n' +
+      'App oben ' + s.app[0] + ' Höhe ' + s.app[1] + '   Kopf oben ' + s.header + '\n' + s.orient + '  screen ' + s.screen.join(' x ');
+  }
+  // Nach jedem Ereignis die nächsten 30 Frames beobachten (nur Änderungen werden protokolliert).
+  function watch(kind) { record(kind); render(); frames = 30; if (!watch.raf) tick(); }
+  function tick() { watch.raf = requestAnimationFrame(function () { watch.raf = 0; record('frame'); render(); if (--frames > 0) tick(); }); }
+  ['resize', 'scroll', 'orientationchange', 'pageshow'].forEach(function (t) { window.addEventListener(t, function () { watch(t); }, { passive: true }); });
+  if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) { visualViewport.addEventListener(t, function () { watch('vv.' + t); }, { passive: true }); });
+  if (screen.orientation) screen.orientation.addEventListener('change', function () { watch('screen.or'); });
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = document.getElementById('values').textContent + '\n' + navigator.userAgent + '\n' + log.join('\n');
+    function fallback() { var r = document.createRange(); r.selectNodeContents(document.getElementById('log')); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); try { document.execCommand('copy'); } catch (e) {} }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { document.getElementById('copy').textContent = 'Kopiert'; }, fallback); else fallback();
+  });
+  document.getElementById('clear').addEventListener('click', function () { log = []; document.getElementById('log').textContent = ''; record('neu'); });
+  for (var y = 50; y <= 1000; y += 50) { var t = document.createElement('div'); t.className = 'tick'; t.style.top = y + 'px'; t.textContent = y; document.body.appendChild(t); }
+  watch('start');
+})();
+</script>
+</body>
+</html>
